@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null && data.child(\"owner\").val() === auth.uid",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === \"password\" && root.child(\"teachers\").child(auth.uid).val() === true && ((!data.exists() && newData.child(\"owner\").val() === auth.uid) || (data.child(\"owner\").val() === auth.uid && newData.child(\"owner\").val() === auth.uid))",
+        "open": {
+          ".read": "auth != null"
+        },
+        "market": {
+          ".read": "auth != null && data.parent().child(\"owner\").exists()"
+        },
+        "round": {
+          ".read": "auth != null && data.parent().child(\"owner\").exists()"
+        },
+        "orders": {
+          "$order": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === \"anonymous\" && root.child(\"rooms\").child($room).child(\"accepting\").val() === true && !data.exists() && newData.exists() && root.child(\"rooms\").child($room).child(\"open\").val() === true && newData.child(\"uid\").val() === auth.uid",
+            ".validate": "newData.hasChildren([\"uid\",\"name\",\"company\",\"type\",\"amount\",\"round\"]) && newData.child(\"round\").val() === root.child(\"rooms\").child($room).child(\"round\").val()",
+            "uid": {
+              ".validate": "newData.isString() && newData.val() === auth.uid"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "company": {
+              ".validate": "newData.val() === \"未來晶片\" || newData.val() === \"清風電力\" || newData.val() === \"長生基因\" || newData.val() === \"全球商銀\" || newData.val() === \"鋼鐵重工\" || newData.val() === \"遠洋速運\""
+            },
+            "type": {
+              ".validate": "newData.val() === \"買進\" || newData.val() === \"賣出\""
+            },
+            "amount": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0 && newData.val() <= 1000000"
+            },
+            "round": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "accepting": {
+          ".read": "auth != null"
+        }
+      }
+    },
+    "teachers": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

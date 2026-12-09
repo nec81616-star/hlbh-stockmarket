@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>課堂股市投資遊戲｜整合控制台</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111827;
+      --panel-2: #0f172a;
+      --panel-3: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --line: #263246;
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --danger: #ef4444;
+      --danger-dark: #dc2626;
+      --success: #22c55e;
+      --success-dark: #16a34a;
+      --warning: #f59e0b;
+      --shadow: 0 18px 40px rgba(0, 0, 0, .38);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(20, 184, 166, .17), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(34, 197, 94, .10), transparent 30%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+
+    .app {
+      width: min(1480px, calc(100% - 28px));
+      margin: 18px auto 32px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #020617, #111827 52%, #134e4a);
+      color: white;
+      border-radius: 24px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 { margin: 0 0 8px; font-size: clamp(24px, 3vw, 36px); }
+    .hero p { margin: 0; color: rgba(255,255,255,.82); }
+
+    .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+    .badge {
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.22);
+      color: white;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(360px, .85fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid rgba(148, 163, 184, .18);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(15, 23, 42, .92);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .panel-head h2, .panel-head h3 { margin: 0; }
+    .panel-body { padding: 16px 18px 20px; }
+
+    .stock-board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stock-card {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: linear-gradient(180deg, #111827, #0f172a);
+      padding: 13px;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .stock-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,0,0,.30); border-color: rgba(148,163,184,.38); }
+    .stock-top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+    .stock-name { font-weight: 800; font-size: 17px; }
+    .sector { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .volatility-tag { font-size: 11px; background: rgba(59, 130, 246, .15); color: #bfdbfe; padding: 4px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid rgba(96,165,250,.25); }
+    .price { font-size: 30px; font-weight: 900; margin: 8px 0 1px; letter-spacing: -.5px; }
+    .price-move { font-weight: 800; font-size: 14px; }
+    .up { color: #ef4444; }
+    .down { color: #22c55e; }
+    .flat { color: #94a3b8; }
+    .trend-chart { display: block; width: 100%; height: 82px; margin-top: 8px; }
+    .chart-label { font-size: 9px; fill: #94a3b8; }
+    .chart-axis { stroke: #475569; stroke-width: 1.1; }
+    .chart-grid { stroke: #253044; stroke-width: 1; }
+    .chart-segment { stroke-width: 2.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-segment.up { stroke: #ef4444; }
+    .chart-segment.down { stroke: #22c55e; }
+    .chart-segment.flat { stroke: #94a3b8; }
+
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .control-box {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .control-box label { display: block; color: var(--muted); font-size: 13px; margin-bottom: 5px; }
+    .control-box input { width: 100%; padding: 9px 10px; border: 1px solid #334155; border-radius: 10px; background: #020617; color: var(--text); }
+    .control-value { font-size: 24px; font-weight: 900; }
+    .control-note { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 800;
+      background: #334155;
+      color: #e5e7eb;
+      transition: transform .12s ease, background .12s ease, opacity .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: #f59e0b; color: #111827; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: var(--danger-dark); }
+    .btn-ghost { background: #0f172a; border: 1px solid #334155; color: #e5e7eb; }
+
+    .status {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(59, 130, 246, .14);
+      color: #bfdbfe;
+      border: 1px solid rgba(96,165,250,.25);
+      font-weight: 700;
+      font-size: 14px;
+      display: none;
+      white-space: pre-line;
+    }
+    .status.show { display: block; }
+    .status.error { background: rgba(239, 68, 68, .14); color: #fecaca; border-color: rgba(248,113,113,.28); }
+    .status.good { background: rgba(34, 197, 94, .12); color: #bbf7d0; border-color: rgba(74,222,128,.25); }
+
+    .order-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
+    table { width: 100%; border-collapse: collapse; background: #0f172a; }
+    th, td { padding: 10px 9px; border-bottom: 1px solid #263246; text-align: center; }
+    th { background: #1e293b; color: #e5e7eb; font-size: 14px; white-space: nowrap; }
+    td:first-child { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .order-table input[type="number"] { width: 82px; padding: 7px 8px; border-radius: 10px; border: 1px solid #334155; background: #020617; color: var(--text); text-align: center; font-weight: 800; }
+    .small { font-size: 12px; color: var(--muted); }
+    .buy-text { color: #ef4444; font-weight: 900; }
+    .sell-text { color: #22c55e; font-weight: 900; }
+
+    .side-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #020617;
+      padding: 5px;
+      gap: 5px;
+      border-radius: 14px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-weight: 900;
+      cursor: pointer;
+      color: #94a3b8;
+    }
+    .tab-btn.active { background: #1e293b; color: #f8fafc; box-shadow: 0 4px 12px rgba(0,0,0,.28); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+    }
+    .summary-box {
+      border: 1px solid var(--line);
+      background: #0f172a;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .summary-box h4 { margin: 0 0 8px; color: #e2e8f0; }
+    .summary-box p { margin: 5px 0; }
+
+    .card-stage {
+      min-height: 285px;
+      border: 2px dashed #334155;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #111827, #0f172a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      margin-bottom: 12px;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .card-title { font-size: 24px; font-weight: 900; display: block; margin-bottom: 14px; }
+    .card-text { font-size: 18px; line-height: 1.65; color: #e5e7eb; }
+    .color-利多 { color: #ef4444; }
+    .color-利空 { color: #22c55e; }
+    .color-波動 { color: #f59e0b; }
+    .color-特殊 { color: #38bdf8; }
+    .effect-box {
+      display: none;
+      border-radius: 14px;
+      border: 1px solid rgba(96,165,250,.28);
+      background: rgba(59, 130, 246, .12);
+      padding: 12px;
+      margin: 12px 0;
+      color: #dbeafe;
+    }
+    .effect-box.show { display: block; }
+    .draw-log { margin-top: 12px; }
+    .draw-log h4 { margin: 0 0 8px; }
+    .draw-log-list { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: #0f172a; }
+    .draw-log-item { padding: 9px 10px; border-bottom: 1px solid #263246; font-size: 13px; line-height: 1.45; }
+    .draw-log-item:last-child { border-bottom: 0; }
+
+    .hint-list { margin: 10px 0 0; padding-left: 20px; color: #94a3b8; line-height: 1.7; font-size: 14px; }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .stock-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .hero { flex-direction: column; align-items: flex-start; }
+      .hero-badges { justify-content: flex-start; }
+      .stock-board, .summary-grid, .tools { grid-template-columns: 1fr; }
+      .panel-head { align-items: stretch; }
+      .btn-row .btn { flex: 1 1 100%; }
+      .order-table input[type="number"] { width: 68px; }
+    }
+  
+:root{--bg:#080619;--panel:#100c29;--panel-2:#0c0921;--panel-3:#251344;--text:#f4efff;--muted:#b9abd9;--line:#59318a;--primary:#8b35ef;--primary-dark:#a855f7;--shadow:0 0 22px #8b35ef26;--radius:8px}
+body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),radial-gradient(ellipse at 90% 10%,#073b6055,transparent 40%),repeating-linear-gradient(0deg,transparent 0 35px,#7c3aed0c 35px 36px),repeating-linear-gradient(90deg,transparent 0 35px,#7c3aed0c 35px 36px),#080619;min-height:100vh}
+.hero{background:linear-gradient(105deg,#240a42,#100923 55%,#142e4d);border:1px solid #bf55ff;border-bottom:3px solid #ec37ff;border-radius:8px;box-shadow:0 0 24px #b026ff55,inset 0 0 24px #9a32ff22;position:relative;overflow:hidden}.hero h1{color:#fff;text-shadow:0 0 14px #c66cff;letter-spacing:2px}.hero h1:after{content:'STOCK INVESTMENT SIMULATION';display:block;font-size:11px;letter-spacing:4px;color:#e1b5ff;margin-top:6px}.badge{background:#1b1038;border-color:#8646bd;color:#e8caff}.panel{border:1px solid #7541b5;box-shadow:0 0 16px #9b43ff24,inset 0 0 20px #7832d00c}.panel-head{background:linear-gradient(100deg,#32135c,#11132e);border-bottom:1px solid #a744e9}.panel-head h2,.panel-head h3{color:#e7c5ff;text-shadow:0 0 10px #a855f777}.stock-card,.summary-box,.control-box{background:linear-gradient(150deg,#1b1035,#090e25);border:1px solid #533187;border-radius:8px}.stock-card:hover{border-color:#23e5ff;box-shadow:0 0 18px #00cfff44}.stock-name{color:#e6d4ff}.volatility-tag{color:#65eaff;border-color:#1b829a;background:#06364b}.btn{border-radius:6px;border:1px solid #8954d6;background:linear-gradient(135deg,#41216d,#24123f);box-shadow:inset 0 0 12px #9f55ff20}.btn-primary{background:linear-gradient(120deg,#7526dc,#c026d3);border-color:#df83ff;box-shadow:0 0 12px #b42fff50}.btn-success{background:linear-gradient(120deg,#096579,#123b65);border-color:#31eaff;color:#bffbff;box-shadow:0 0 10px #00d9ff44}.btn-danger{background:linear-gradient(120deg,#73184b,#a21b70);border-color:#ff59ba}.btn-warning{background:linear-gradient(120deg,#e6a631,#ffdb75);border-color:#ffe4a3}.btn:hover:not(:disabled){filter:brightness(1.25);box-shadow:0 0 18px #c268ff88}.btn-ghost{background:#180e31}.side-tabs,table,.draw-log-list{background:#0d0923}.tab-btn.active,th{background:#321953;color:#f1d8ff}.tab-btn.active{box-shadow:inset 0 -2px #d75aff}td,th{border-color:#382251}.card-stage{background:radial-gradient(ellipse,#321350,#100b25);border-color:#a855f7}.order-table input[type=number],.control-box input{background:#09061a;border-color:#7446a8}.chart-grid{stroke:#39285b}.chart-axis{stroke:#8466ae}.chart-label{fill:#c4b4e9}.status{border-color:#8757ce;background:#321852;color:#e6d2ff}.room-bar{display:flex;flex-wrap:wrap;align-items:center;gap:18px}.room-bar .btn-row{flex:1}.qr-panel{display:flex;gap:14px;align-items:center;border-left:1px solid #7541b5;padding-left:18px}.qr-panel[hidden]{display:none}#roomQR{background:white;padding:10px;border-radius:6px;min-width:148px;min-height:148px}#roomQR img,#roomQR canvas{display:block}#roomInfo{font-size:23px;color:#62edff;text-shadow:0 0 12px #00d9ff88;letter-spacing:2px}.qr-caption{max-width:170px;color:#dcc5ff;font-size:14px;line-height:1.6}@media(max-width:680px){.qr-panel{border-left:0;padding-left:0}.room-bar{justify-content:center}.hero h1{letter-spacing:0}}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div>
+        <h1><img src="assets/game-logo.png" alt="股票投資模擬遊戲"></h1>
+      </div>
+      <div class="hero-badges">
+        <span class="badge" id="roundBadge">目前 Day 0</span>
+        <span class="badge">紅色＝上漲</span>
+        <span class="badge">綠色＝下跌</span>
+      </div>
+    </header>
+
+    <section class="panel room-bar"><div class="room-controls"><h2>◈ 教師房間控制中心</h2><div class="ornament" aria-hidden="true"></div><div class="btn-row"><button class="btn btn-primary" id="createRoom">一鍵建立房間</button><button class="btn btn-ghost" id="resumeRoom">恢復房間</button><button class="btn btn-danger" id="closeRoom">關閉房間</button></div><strong id="roomInfo">尚未開房</strong><div class="btn-row"><button class="btn btn-success" id="openTrading" disabled>開放本輪下單</button><button class="btn btn-ghost" id="pauseTrading" disabled>暫停下單</button><a id="studentLink" hidden target="_blank" rel="noopener" style="color:#5eead4">學生下單連結</a><button class="btn btn-ghost" id="copyLink" hidden>複製連結</button></div><div id="roomStatus" role="status">教師建立房間後，才會出現專屬 QR Code。</div></div><div class="qr-panel" id="qrPanel" hidden><div id="roomQR"></div><div class="qr-caption">手機相機掃碼加入</div><div class="qr-code-text" id="qrCodeText"></div><div class="qr-foot">房間專屬連結<br><span id="qrError"></span></div></div></section><main class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>交易所主畫面</h2>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-success" id="fetchApplyBtn">① 讀取學生訂單</button>
+            <button class="btn btn-primary" id="settleBtn">② 結算本日股價</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <div class="stock-board" id="board"></div>
+
+          <div class="tools">
+            <div class="control-box">
+              <label for="sensitivity">市場波動係數</label>
+              <input type="number" id="sensitivity" value="0.5" step="0.1" min="0.1">
+            </div>
+            <div class="control-box">
+              <label>目前天數</label>
+              <div class="control-value" id="dayCount">Day 0</div>
+              <div class="control-note">每結算一次 +1 天</div>
+            </div>
+            <div class="control-box">
+              <label>提醒規則</label>
+              <div class="control-note">每 3 天發工資<br>每 3 天抽市場風雲卡</div>
+            </div>
+            <div class="control-box">
+              <label>資料保存</label>
+              <div class="control-note">價格與歷史保存於目前 Firebase 房間。</div>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button class="btn btn-ghost" id="zeroBtn">🧹 清空本輪輸入</button>
+            <button class="btn btn-danger" id="resetGameBtn">♻️ 重置遊戲價格</button>
+          </div>
+          <div class="status" id="mainStatus"></div>
+
+          <h3>📥 本輪全班交易總量</h3>
+          <div class="order-table-wrap">
+            <table class="order-table">
+              <thead>
+                <tr>
+                  <th>股票</th>
+                  <th>目前價格</th>
+                  <th>買入總數</th>
+                  <th>賣出總數</th>
+                  <th>淨需求</th>
+                </tr>
+              </thead>
+              <tbody id="inputTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <div class="panel-head">
+          <div class="side-tabs" style="width:100%;">
+            <button class="tab-btn active" data-tab="ordersTab">訂單摘要</button>
+            <button class="tab-btn" data-tab="cardsTab">市場風雲卡</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <section class="tab-panel active" id="ordersTab">
+            <div class="btn-row" style="margin-bottom:12px;">
+              <button class="btn btn-success" id="refreshSummaryBtn">🔄 只查看訂單摘要</button>
+              <button class="btn btn-danger" id="clearCloudBtn">⚠️ 清除雲端訂單</button>
+            </div>
+            <div class="status" id="sideStatus"></div>
+            <div class="summary-grid" id="summaryGrid"></div>
+            <ul class="hint-list">
+              <li>「① 讀取學生訂單」先暫停下單，再將本輪買賣總數帶入左側結算表。結算後請按「開放本輪下單」。</li>
+              <li>請先建立房間，並確認 Firebase 權限與網路。</li>
+              <li>舊交易日訂單不再計入新交易日。清除雲端訂單會刪除本房間所有訂單，請先確認。</li>
+            </ul>
+          </section>
+
+          <section class="tab-panel" id="cardsTab">
+            <div class="card-stage" id="cardDisplay">
+              <div class="card-text">點擊下方按鈕抽取一張市場風雲卡</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="drawCardBtn">🎲 隨機抽卡</button>
+              <button class="btn btn-ghost" id="switchToOrdersBtn">回訂單摘要</button>
+            </div>
+            <div class="effect-box" id="effectBox"></div>
+            <div class="draw-log">
+              <h4>最近抽卡紀錄</h4>
+              <div class="draw-log-list" id="drawLogList">
+                <div class="draw-log-item small">尚未抽卡。</div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    let room = null, roomCode = '', busy = false, accepting = false, orderRound = 0, orderListener = null, loadedRound = null;
+    const db = firebase.database(), auth = firebase.auth();
+    const $ = id => document.getElementById(id);
+    function roomRequired() { if (!room) throw new Error('請先建立或恢復房間'); return room; }
+    function snapshotState() { return {stocks: clone(stocks), advanceCount, orderRound, sensitivity: $('sensitivity').value, drawLog: clone(drawLog)}; }
+    function roomNotice(msg, error=false){ $('roomStatus').textContent=msg; $('roomStatus').className=error?'error':''; }
+    function setControls() { document.querySelectorAll('main button, main input').forEach(el => el.disabled = !room || busy); $('createRoom').disabled = !!room || busy; $('closeRoom').disabled = !room || busy; $('resumeRoom').disabled = !!room || busy; $('openTrading').disabled=!room||busy||accepting; $('pauseTrading').disabled=!room||busy||!accepting; }
+    async function guarded(fn) { if(busy) return; busy=true; setControls(); try { await fn(); } catch(e) { roomNotice(e.message,true); showStatus('mainStatus',e.message,'error'); } finally {busy=false;setControls();} }
+    async function loginTeacher() { await new Promise(resolve=>{const off=auth.onAuthStateChanged(()=>{off();resolve();});}); if(auth.currentUser && !auth.currentUser.isAnonymous) return; const email=prompt('教師 Firebase 電子郵件'); if(!email) throw new Error('取消登入'); const password=prompt('教師密碼'); if(!password) throw new Error('取消登入'); await auth.signInWithEmailAndPassword(email,password); }
+    function summarize(data){const summary=createEmptySummary(); data.forEach(item=>{if(summary[item.company] && Object.hasOwn(summary[item.company],item.type))summary[item.company][item.type]+=Number(item.amount)||0;});return summary;}
+    function subscribeOrders(){if(orderListener) room.child('orders').off('value',orderListener); orderListener=snap=>{const data=Object.values(snap.val()||{}).filter(x=>x.round===orderRound);latestSummary=summarize(data);renderSummary();}; room.child('orders').on('value',orderListener,e=>roomNotice('訂單同步失敗：'+e.message,true));}
+    async function setTrading(value){await roomRequired().update({accepting:value});accepting=value;if(value){loadedRound=null;}roomNotice(value?'本輪開放下單，學生可掃碼加入。':'本輪暫停下單，學生仍可查看股價。');setControls();}
+    async function connectRoom(code, create) { await loginTeacher(); const r=db.ref('rooms/'+code); if(create) { orderRound=0;await r.set({owner:auth.currentUser.uid,open:true,accepting:true,market:snapshotState(),round:orderRound});accepting=true; } else {const v=(await r.get()).val(); if(!v || v.owner!==auth.currentUser.uid || !v.open) throw new Error('無法恢復此房間'); stocks=v.market.stocks; advanceCount=v.market.advanceCount; orderRound=v.round; $('sensitivity').value=v.market.sensitivity; drawLog=v.market.drawLog||[]; accepting=v.accepting===true; render();zeroInputs(); } loadedRound=null;room=r;roomCode=code; localStorage.setItem('stockRoomCode',code); const u=new URL('student.html',location.href);u.searchParams.set('room',code);$('roomInfo').textContent='房號 '+code; $('studentLink').href=u.href;$('studentLink').hidden=false; $('copyLink').hidden=false; showRoomQR(u.href); subscribeOrders();roomNotice(accepting?'房間已開啟，學生可以掃碼下單。':'房間已恢復，目前暫停下單。'); }
+    function showRoomQR(url) { $('qrPanel').hidden=false; $('qrCodeText').textContent=roomCode; $('roomQR').replaceChildren(); $('qrError').textContent=''; try { if(typeof QRCode==='undefined') throw Error('QR library unavailable'); new QRCode($('roomQR'),{text:url,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); } catch(e) { $('qrError').textContent=' QR Code 載入失敗，請使用連結。'; } }
+    async function createRoom() { stocks=clone(initialStocks);advanceCount=0;drawLog=[];currentCard=null;renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';latestSummary=createEmptySummary();$('sensitivity').value='0.5';render();zeroInputs();const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''); await connectRoom(code,true); }
+    async function closeRoom() { if(!confirm('確定關閉房間？學生將無法再下單。'))return; await roomRequired().update({open:false,accepting:false});if(orderListener)room.child('orders').off('value',orderListener);orderListener=null;room=null;roomCode='';accepting=false;loadedRound=null;localStorage.removeItem('stockRoomCode');$('roomInfo').textContent='尚未開房';$('studentLink').hidden=true;$('copyLink').hidden=true; $('qrPanel').hidden=true; $('roomQR').replaceChildren();roomNotice('房間已關閉，舊 QR Code 已失效。'); }
+    const initialStocks = [
+      { id: 0, name: '未來晶片', sector: '智慧科技', basePrice: 49, rawPrice: 49, displayPrice: 49, price: 49, lastPrice: 49, history: [49], volatility: 3.0 },
+      { id: 1, name: '清風電力', sector: '綠能環保', basePrice: 28, rawPrice: 28, displayPrice: 28, price: 28, lastPrice: 28, history: [28], volatility: 1.1 },
+      { id: 2, name: '長生基因', sector: '生技醫療', basePrice: 35, rawPrice: 35, displayPrice: 35, price: 35, lastPrice: 35, history: [35], volatility: 1.8 },
+      { id: 3, name: '全球商銀', sector: '金融服務', basePrice: 18, rawPrice: 18, displayPrice: 18, price: 18, lastPrice: 18, history: [18], volatility: 0.7 },
+      { id: 4, name: '鋼鐵重工', sector: '鋼鐵製造', basePrice: 24, rawPrice: 24, displayPrice: 24, price: 24, lastPrice: 24, history: [24], volatility: 0.4 },
+      { id: 5, name: '遠洋速運', sector: '航運物流', basePrice: 31, rawPrice: 31, displayPrice: 31, price: 31, lastPrice: 31, history: [31], volatility: 1.5 }
+    ];
+
+    let stocks = clone(initialStocks);
+    let advanceCount = 0;
+    let latestSummary = createEmptySummary();
+    let currentCard = null;
+    let drawLog = [];
+
+    const cards = [
+      { type: '利多', text: '政府宣布推動全島綠能轉型計畫，「清風電力」獲選為主要承辦商，營收大增，每持股1張可分得5元股利。', effect: { kind: 'manual', note: '請老師依學生持股手動發放：清風電力每 1 張配 5 元現金股利。' } },
+      { type: '利多', text: '未來晶片公司技術重大突破，新一代AI晶片受國際大廠搶單，營收大增，每持股1張可分得10元股利。', effect: { kind: 'manual', note: '請老師依學生持股手動發放：未來晶片每 1 張配 10 元現金股利。' } },
+      { type: '利多', text: '「全球商銀」保險銷售穩定，發放股票股利：1-3張發1張；4-6張發2張；7張以上發3張。', effect: { kind: 'manual', note: '請老師依學生持股手動發放全球商銀股票股利：1–3 張發 1 張、4–6 張發 2 張、7 張以上發 3 張。' } },
+      { type: '利多', text: '房市熱絡，鋼鐵需求大增，「鋼鐵重工」發放股票股利：1-3張發1張；4-6張發2張；7張以上發3張。', effect: { kind: 'manual', note: '請老師依學生持股手動發放鋼鐵重工股票股利：1–3 張發 1 張、4–6 張發 2 張、7 張以上發 3 張。' } },
+      { type: '利多', text: '「長生基因」癌症特效藥取得藥證，外國企業大量買入 35 張股票。', effect: { kind: 'order', company: '長生基因', side: 'buy', amount: 35, note: '可把「長生基因」買入數量 +35，再一起結算價格。' } },
+      { type: '利多', text: '全球貿易復甦，國內自營商買入「遠洋速運」 15 張股票。', effect: { kind: 'order', company: '遠洋速運', side: 'buy', amount: 15, note: '可把「遠洋速運」買入數量 +15，再一起結算價格。' } },
+      { type: '利空', text: '「清風電力」發生重大工安事件，市場投資人拋售 30 張股票。', effect: { kind: 'order', company: '清風電力', side: 'sell', amount: 30, note: '可把「清風電力」賣出數量 +30，再一起結算價格。' } },
+      { type: '利空', text: '政府限制AI晶片出口，投資人看壞「未來晶片」發展前景，市場拋售 25 張股票。', effect: { kind: 'order', company: '未來晶片', side: 'sell', amount: 25, note: '可把「未來晶片」賣出數量 +25，再一起結算價格。' } },
+      { type: '利空', text: '原油價格暴漲，增加「遠洋速運」營運成本，投資人拋售 25 張股票。', effect: { kind: 'order', company: '遠洋速運', side: 'sell', amount: 25, note: '可把「遠洋速運」賣出數量 +25，再一起結算價格。' } },
+      { type: '利空', text: '「長生基因」研發新藥遭侵權仿製，市場投資人拋售 30 張股票。', effect: { kind: 'order', company: '長生基因', side: 'sell', amount: 30, note: '可把「長生基因」賣出數量 +30，再一起結算價格。' } },
+      { type: '利空', text: '爆發金融風暴，金融業者倒閉，「全球商銀」股票遭市場拋售 40 張。', effect: { kind: 'order', company: '全球商銀', side: 'sell', amount: 40, note: '可把「全球商銀」賣出數量 +40，再一起結算價格。' } },
+      { type: '利空', text: '「鋼鐵重工」因原料價格上漲，投資人看壞發展，市場拋售 25 張股票。', effect: { kind: 'order', company: '鋼鐵重工', side: 'sell', amount: 25, note: '可把「鋼鐵重工」賣出數量 +25，再一起結算價格。' } },
+      { type: '波動', text: '景氣走入寒冬，市場信心不足，市場波動係數調整為 1.5。', effect: { kind: 'sensitivity', value: 1.5, note: '可將左側市場波動係數改為 1.5。' } },
+      { type: '波動', text: '國際衝突頻發，鄰國交戰引發恐慌，市場波動係數調整為 2.0。', effect: { kind: 'sensitivity', value: 2.0, note: '可將左側市場波動係數改為 2.0。' } },
+      { type: '波動', text: '政府進場護盤，市場信心回穩，市場波動係數調整為 0.6。', effect: { kind: 'sensitivity', value: 0.6, note: '可將左側市場波動係數改為 0.6。' } },
+      { type: '波動', text: '金融法規完善，投資人樂觀進場，市場波動係數調整為 1.2。', effect: { kind: 'sensitivity', value: 1.2, note: '可將左側市場波動係數改為 1.2。' } },
+      { type: '波動', text: '市場景氣不明，投資人普遍觀望，交易量萎縮，市場波動係數調整為 0.3。', effect: { kind: 'sensitivity', value: 0.3, note: '可將左側市場波動係數改為 0.3。' } },
+      { type: '特殊', text: '【遺產繼承】現金最少玩家可獲「未來晶片」5張、「清風電力」5張，但須繳贈與稅100元，也可選拋棄繼承。', effect: { kind: 'manual', note: '特殊事件需看各組資產，請老師手動判斷現金最少玩家並發放股票／收稅。' } },
+      { type: '特殊', text: '【黑道威脅】「股票總張數最多」的玩家，必須在當回合拋售全部「遠洋速運」與「全球商銀」股票。', effect: { kind: 'manual', note: '特殊事件需看學生持股，請股票總張數最多者當回合拋售指定股票。' } },
+      { type: '特殊', text: '【內線交易】持有「長生基因」或「未來晶片」最多的玩家，遭逮捕調查，暫停交易 1 回合。', effect: { kind: 'manual', note: '特殊事件需看學生持股，請符合條件的玩家下一回合暫停交易。' } },
+      { type: '特殊', text: '【關注不足】「當回合沒買賣股票」的玩家，下一回合暫停交易 1 次。', effect: { kind: 'manual', note: '特殊事件需依本回合下單紀錄判斷，未下單玩家下一回合暫停交易。' } },
+      { type: '特殊', text: '【醫療開銷】家中突發醫療需求，「當回合買入最多」的玩家必須賣出任意公司股票 3 張。', effect: { kind: 'manual', note: '特殊事件需依本回合訂單判斷，當回合買入最多者賣出任意股票 3 張。' } }
+    ];
+
+    const companyIds = {
+      '未來晶片': 'stock1',
+      '清風電力': 'stock2',
+      '長生基因': 'stock3',
+      '全球商銀': 'stock4',
+      '鋼鐵重工': 'stock5',
+      '遠洋速運': 'stock6'
+    };
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function createEmptySummary() {
+      const summary = {};
+      initialStocks.forEach(s => summary[s.name] = { '買進': 0, '賣出': 0 });
+      return summary;
+    }
+
+    function showStatus(id, message, type = '') {
+      const el = document.getElementById(id);
+      el.textContent = message;
+      el.className = 'status show' + (type ? ` ${type}` : '');
+    }
+
+    function hideStatus(id) {
+      const el = document.getElementById(id);
+      el.textContent = '';
+      el.className = 'status';
+    }
+
+    async function saveGameState() { if(room) await room.update({market:snapshotState(),round:orderRound}); }
+
+    function createTrendPoints(history, width = 150, height = 82, paddingLeft = 26, paddingRight = 8, paddingTop = 8, paddingBottom = 18) {
+      if (!history || history.length === 0) return [];
+      const plotWidth = width - paddingLeft - paddingRight;
+      const plotHeight = height - paddingTop - paddingBottom;
+      const min = Math.min(...history);
+      const max = Math.max(...history);
+      const range = max - min || 1;
+
+      if (history.length === 1) {
+        const y = paddingTop + plotHeight / 2;
+        return [
+          { x: paddingLeft, y, value: history[0] },
+          { x: paddingLeft + plotWidth, y, value: history[0] }
+        ];
+      }
+
+      const stepX = plotWidth / (history.length - 1);
+      return history.map((value, index) => ({
+        x: paddingLeft + index * stepX,
+        y: paddingTop + (plotHeight - ((value - min) / range) * plotHeight),
+        value
+      }));
+    }
+
+    function createTrendSegments(history) {
+      const points = createTrendPoints(history);
+      if (points.length < 2) return '';
+
+      return points.slice(1).map((point, index) => {
+        const prev = points[index];
+        const trendClass = point.value > prev.value ? 'up' : point.value < prev.value ? 'down' : 'flat';
+        return `<line class="chart-segment ${trendClass}" x1="${prev.x.toFixed(2)}" y1="${prev.y.toFixed(2)}" x2="${point.x.toFixed(2)}" y2="${point.y.toFixed(2)}"></line>`;
+      }).join('');
+    }
+
+    function chartMeta(history) {
+      return {
+        min: Math.round(Math.min(...history)),
+        max: Math.round(Math.max(...history)),
+        days: history.length - 1
+      };
+    }
+
+    function render() {
+      renderBoard();
+      renderInputTable();
+      renderSummary();
+      renderRoundInfo();
+      renderDrawLog();
+    }
+
+    function renderRoundInfo() {
+      document.getElementById('dayCount').textContent = `Day ${advanceCount}`;
+      document.getElementById('roundBadge').textContent = `目前 Day ${advanceCount}`;
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      stocks.forEach(s => {
+        const diff = s.price - s.lastPrice;
+        let colorClass = 'flat';
+        let arrow = '─';
+        if (diff > 0) { colorClass = 'up'; arrow = '▲'; }
+        if (diff < 0) { colorClass = 'down'; arrow = '▼'; }
+        const meta = chartMeta(s.history);
+        const trendSegments = createTrendSegments(s.history);
+
+        const card = document.createElement('div');
+        card.className = 'stock-card';
+        card.innerHTML = `
+          <div class="stock-top">
+            <div>
+              <div class="stock-name">${s.name}</div>
+              <div class="sector">${s.sector}</div>
+            </div>
+            <div class="volatility-tag">波動 ${s.volatility}</div>
+          </div>
+          <div class="price ${colorClass}">$${s.price}</div>
+          <div class="price-move ${colorClass}">${arrow} ${Math.abs(diff)}</div>
+          <svg class="trend-chart" viewBox="0 0 150 82" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
+            <line class="chart-grid" x1="26" y1="36" x2="142" y2="36"></line>
+            <line class="chart-axis" x1="26" y1="8" x2="26" y2="64"></line>
+            <line class="chart-axis" x1="26" y1="64" x2="142" y2="64"></line>
+            <text class="chart-label" x="2" y="12">${meta.max}</text>
+            <text class="chart-label" x="2" y="66">${meta.min}</text>
+            <text class="chart-label" x="26" y="78">D0</text>
+            <text class="chart-label" x="121" y="78">D${meta.days}</text>
+            ${trendSegments}
+          </svg>
+        `;
+        board.appendChild(card);
+      });
+    }
+
+    function renderInputTable() {
+      const table = document.getElementById('inputTable');
+      table.innerHTML = '';
+      stocks.forEach(s => {
+        const buyValue = document.getElementById(`buy-${s.id}`)?.value ?? 0;
+        const sellValue = document.getElementById(`sell-${s.id}`)?.value ?? 0;
+        const net = (parseInt(buyValue) || 0) - (parseInt(sellValue) || 0);
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><strong>${s.name}</strong><br><span class="small">${s.sector}</span></td>
+          <td>$${s.price}</td>
+          <td><input type="number" id="buy-${s.id}" value="${buyValue}" min="0" data-side="buy" data-stock-id="${s.id}"></td>
+          <td><input type="number" id="sell-${s.id}" value="${sellValue}" min="0" data-side="sell" data-stock-id="${s.id}"></td>
+          <td id="net-${s.id}" class="${net > 0 ? 'buy-text' : net < 0 ? 'sell-text' : 'small'}">${net}</td>
+        `;
+        table.appendChild(row);
+      });
+    }
+
+    function updateNetDemandLabels() {
+      stocks.forEach(s => {
+        const buy = parseInt(document.getElementById(`buy-${s.id}`).value) || 0;
+        const sell = parseInt(document.getElementById(`sell-${s.id}`).value) || 0;
+        const net = buy - sell;
+        const el = document.getElementById(`net-${s.id}`);
+        el.textContent = net;
+        el.className = net > 0 ? 'buy-text' : net < 0 ? 'sell-text' : 'small';
+      });
+    }
+
+    function renderSummary() {
+      const grid = document.getElementById('summaryGrid');
+      grid.innerHTML = '';
+      stocks.forEach(s => {
+        const buy = latestSummary[s.name]?.['買進'] || 0;
+        const sell = latestSummary[s.name]?.['賣出'] || 0;
+        const net = buy - sell;
+        const div = document.createElement('div');
+        div.className = 'summary-box';
+        div.innerHTML = `
+          <h4>🏢 ${s.name}</h4>
+          <p>總買進：<span class="buy-text">${buy}</span></p>
+          <p>總賣出：<span class="sell-text">${sell}</span></p>
+          <p>淨需求：<strong class="${net > 0 ? 'buy-text' : net < 0 ? 'sell-text' : ''}">${net}</strong></p>
+        `;
+        grid.appendChild(div);
+      });
+    }
+
+    async function fetchOrderSummary({ applyToInputs = false } = {}) {
+      showStatus(applyToInputs ? 'mainStatus' : 'sideStatus', '正在讀取雲端訂單資料……');
+      try {
+        if(applyToInputs && accepting) await setTrading(false);
+        const data = Object.values((await roomRequired().child('orders').get()).val() || {}).filter(x=>x.round===orderRound);
+        const summary = createEmptySummary();
+
+        data.forEach(item => {
+          const company = item.company;
+          const type = item.type;
+          const amount = Number(item.amount) || 0;
+          if (summary[company] && summary[company][type] !== undefined) {
+            summary[company][type] += amount;
+          }
+        });
+
+        latestSummary = summary;
+        renderSummary();
+
+        if (applyToInputs) {
+          applySummaryToInputs(summary);
+          loadedRound=orderRound;
+          showStatus('mainStatus', `已讀取 ${data.length} 筆學生訂單，並填入左側本輪買入／賣出欄位。`, 'good');
+        } else {
+          showStatus('sideStatus', `已重新整理右側摘要，共讀取 ${data.length} 筆訂單。`, 'good');
+        }
+        return summary;
+      } catch (err) {
+        console.error(err);
+        const message = '資料讀取失敗：請檢查房間與 Firebase 權限。';
+        showStatus(applyToInputs ? 'mainStatus' : 'sideStatus', message, 'error');
+        throw err;
+      }
+    }
+
+    function applySummaryToInputs(summary) {
+      stocks.forEach(s => {
+        document.getElementById(`buy-${s.id}`).value = summary[s.name]?.['買進'] || 0;
+        document.getElementById(`sell-${s.id}`).value = summary[s.name]?.['賣出'] || 0;
+      });
+      updateNetDemandLabels();
+    }
+
+    async function updatePrices() {
+      if(accepting) { showStatus('mainStatus','請先讀取學生訂單或暫停下單，再進行結算。','error'); return; }
+      if(loadedRound!==orderRound && !confirm('尚未讀取本輪學生訂單。是否使用目前手動輸入的數值結算？'))return;
+      const before=clone(stocks), previousDay=advanceCount, previousRound=orderRound;
+      const sensitivity = parseFloat(document.getElementById('sensitivity').value);
+      if (!Number.isFinite(sensitivity) || sensitivity <= 0) {
+        showStatus('mainStatus', '市場波動係數必須大於 0。', 'error');
+        return;
+      }
+
+      stocks.forEach(s => {
+        const buyVol = parseInt(document.getElementById(`buy-${s.id}`).value) || 0;
+        const sellVol = parseInt(document.getElementById(`sell-${s.id}`).value) || 0;
+        const netDemand = buyVol - sellVol;
+        const priceChange = netDemand * sensitivity * s.volatility;
+
+        s.rawPrice += priceChange;
+        if (s.rawPrice < 1) s.rawPrice = 1;
+
+        const transformedPrice = Math.sqrt(s.rawPrice) * 7;
+        let finalDisplayPrice = Math.max(1, Math.round(transformedPrice));
+        if (netDemand === 0) finalDisplayPrice = s.price;
+
+        s.lastPrice = s.price;
+        s.displayPrice = finalDisplayPrice;
+        s.price = finalDisplayPrice;
+        s.history.push(s.price);
+      });
+
+      advanceCount++;orderRound++;
+      try{await saveGameState();}catch(e){stocks=before;advanceCount=previousDay;orderRound=previousRound;throw e;}
+      loadedRound=null;latestSummary=createEmptySummary();render();zeroInputs();roomNotice('本日已結算。請按「開放本輪下單」開始下一輪。');
+
+      const reminders = [`Day ${advanceCount} 結算完畢，價格已更新。`];
+      if (advanceCount % 3 === 0) {
+        reminders.push('提醒：今天要發工資，並抽取市場風雲卡。');
+        switchTab('cardsTab');
+      }
+      showStatus('mainStatus', reminders.join('\n'), 'good');
+    }
+
+    function zeroInputs() {
+      stocks.forEach(s => {
+        document.getElementById(`buy-${s.id}`).value = 0;
+        document.getElementById(`sell-${s.id}`).value = 0;
+      });
+      updateNetDemandLabels();
+      showStatus('mainStatus', '已清空本輪買入／賣出輸入。', 'good');
+    }
+
+    async function resetGame() {
+      if (!confirm('確定要重置遊戲價格與走勢嗎？此動作會重置目前房間價格，不會清除雲端訂單。')) return;
+      await setTrading(false);orderRound++;loadedRound=null;currentCard=null;renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';
+      stocks = clone(initialStocks);
+      advanceCount = 0;
+      latestSummary = createEmptySummary();
+      drawLog = [];
+      document.getElementById('sensitivity').value = '0.5';
+      await saveGameState();
+      render();zeroInputs();
+      showStatus('mainStatus', '遊戲價格、天數與抽卡紀錄已重置。', 'good');
+    }
+
+    async function clearCloudOrders() {
+      if (!confirm('確定要清空雲端所有訂單嗎？此動作無法復原！')) return;
+      showStatus('sideStatus', '正在清除雲端訂單……');
+      try {
+        if(accepting) await setTrading(false);
+        await roomRequired().child('orders').remove();loadedRound=null;
+        {
+          latestSummary = createEmptySummary();
+          renderSummary();
+          zeroInputs();
+          showStatus('sideStatus', '雲端訂單已全部清空。', 'good');
+        }
+      } catch (err) {
+        console.error(err);
+        showStatus('sideStatus', '清除失敗，請檢查網路及 Firebase 權限。', 'error');
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === tabId));
+    }
+
+    async function drawCard() {
+      const randomIndex = Math.floor(Math.random() * cards.length);
+      currentCard = cards[randomIndex];
+      const display = document.getElementById('cardDisplay');
+      display.style.opacity = 0;
+      display.style.transform = 'scale(.98)';
+      setTimeout(() => {
+        display.innerHTML = `
+          <div>
+            <span class="card-title color-${currentCard.type}">【${currentCard.type}】</span>
+            <div class="card-text">${currentCard.text}</div>
+          </div>
+        `;
+        display.style.opacity = 1;
+        display.style.transform = 'scale(1)';
+      }, 80);
+
+      drawLog.unshift(`【${currentCard.type}】${currentCard.text}`);
+      drawLog = drawLog.slice(0, 10);
+      renderDrawLog();
+      renderCardEffect(currentCard);
+      await saveGameState();
+    }
+
+    function renderCardEffect(card) {
+      const box = document.getElementById('effectBox');
+      if (!card || !card.effect) {
+        box.className = 'effect-box';
+        box.innerHTML = '';
+        return;
+      }
+
+      const effect = card.effect;
+      let actionButton = '';
+      if (effect.kind === 'sensitivity') {
+        actionButton = `<button class="btn btn-warning" id="applyCardEffectBtn">套用波動係數 ${effect.value}</button>`;
+      } else if (effect.kind === 'order') {
+        const sideText = effect.side === 'buy' ? '買入' : '賣出';
+        actionButton = `<button class="btn btn-warning" id="applyCardEffectBtn">套用：${effect.company}${sideText} +${effect.amount}</button>`;
+      }
+
+      box.innerHTML = `
+        <strong>可執行效果：</strong><br>
+        ${effect.note}
+        <div style="margin-top:10px;">${actionButton || '<span class="small">此卡需由老師依學生現況手動處理。</span>'}</div>
+      `;
+      box.className = 'effect-box show';
+
+      const btn = document.getElementById('applyCardEffectBtn');
+      if (btn) btn.addEventListener('click', () => guarded(()=>applyCardEffect(effect)));
+    }
+
+    async function applyCardEffect(effect) {
+      if (effect.kind === 'sensitivity') {
+        document.getElementById('sensitivity').value = effect.value;
+        await saveGameState();
+        showStatus('mainStatus', `已套用市場風雲卡：市場波動係數改為 ${effect.value}。`, 'good');
+        switchTab('ordersTab');
+        return;
+      }
+
+      if (effect.kind === 'order') {
+        const stock = stocks.find(s => s.name === effect.company);
+        if (!stock) return;
+        const inputId = `${effect.side === 'buy' ? 'buy' : 'sell'}-${stock.id}`;
+        const input = document.getElementById(inputId);
+        input.value = (parseInt(input.value) || 0) + effect.amount;
+        updateNetDemandLabels();
+        showStatus('mainStatus', `已套用市場風雲卡：${effect.company}${effect.side === 'buy' ? '買入' : '賣出'} +${effect.amount}。`, 'good');
+        switchTab('ordersTab');
+      }
+    }
+
+    function renderDrawLog() {
+      const list = document.getElementById('drawLogList');
+      if (!drawLog.length) {
+        list.innerHTML = '<div class="draw-log-item small">尚未抽卡。</div>';
+        return;
+      }
+      list.innerHTML = '';
+      drawLog.forEach((text, index) => {
+        const item = document.createElement('div');
+        item.className = 'draw-log-item';
+        item.textContent = `${index + 1}. ${text}`;
+        list.appendChild(item);
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('fetchApplyBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary({applyToInputs:true})));
+      document.getElementById('refreshSummaryBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary()));
+      document.getElementById('settleBtn').addEventListener('click', () => guarded(updatePrices));
+      document.getElementById('zeroBtn').addEventListener('click', zeroInputs);
+      document.getElementById('resetGameBtn').addEventListener('click', () => guarded(resetGame));
+      document.getElementById('clearCloudBtn').addEventListener('click', () => guarded(clearCloudOrders));
+      document.getElementById('drawCardBtn').addEventListener('click', () => guarded(drawCard));
+      document.getElementById('switchToOrdersBtn').addEventListener('click', () => switchTab('ordersTab'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('sensitivity').addEventListener('change', () => guarded(saveGameState));
+      document.getElementById('inputTable').addEventListener('input', updateNetDemandLabels);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      render(); setControls();
+      $('createRoom').onclick=()=>guarded(createRoom);
+      $('resumeRoom').onclick=()=>guarded(async()=>{const code=prompt('房號',localStorage.getItem('stockRoomCode')||'');if(code && /^[A-Z2-9]{8}$/.test(code)) await connectRoom(code,false);});
+      $('closeRoom').onclick=()=>guarded(closeRoom);
+      $('openTrading').onclick=()=>guarded(()=>setTrading(true));
+      $('pauseTrading').onclick=()=>guarded(()=>setTrading(false));
+      $('copyLink').onclick=()=>navigator.clipboard.writeText($('studentLink').href).catch(()=>alert($('studentLink').href));
+    });
+  </script>
+</body>
+</html>
