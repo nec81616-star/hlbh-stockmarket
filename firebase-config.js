@@ -2,7 +2,7 @@
 const firebaseConfig = {
   apiKey: "AIzaSyA0tI20tisByaNR9Syy7O317PJsmk6vAs4",
   authDomain: "hlbh-stockmarket.firebaseapp.com",
-  databaseURL:https://hlbh-stockmarket-default-rtdb.asia-southeast1.firebasedatabase.app/
+  databaseURL: "https://hlbh-stockmarket-default-rtdb.asia-southeast1.firebasedatabase.app/",
   projectId: "hlbh-stockmarket",
   storageBucket: "hlbh-stockmarket.firebasestorage.app",
   messagingSenderId: "593286109978",
