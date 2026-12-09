@@ -3,7 +3,7 @@
     "rooms": {
       "$room": {
         ".read": "auth != null && data.child(\"owner\").val() === auth.uid",
-        ".write": "auth != null && auth.token.firebase.sign_in_provider === \"password\" && root.child(\"teachers\").child(auth.uid).val() === true && ((!data.exists() && newData.child(\"owner\").val() === auth.uid) || (data.child(\"owner\").val() === auth.uid && newData.child(\"owner\").val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child(\"owner\").val() === auth.uid && newData.child(\"open\").val() === true && newData.child(\"accepting\").val() === true && newData.child(\"round\").val() === 0 && newData.child(\"market\").exists() && !newData.child(\"orders\").exists()) || (data.child(\"owner\").val() === auth.uid && newData.child(\"owner\").val() === auth.uid))",
         "open": {
           ".read": "auth != null"
         },
@@ -44,10 +44,6 @@
           ".read": "auth != null"
         }
       }
-    },
-    "teachers": {
-      ".read": false,
-      ".write": false
     }
   }
 }
