@@ -8,3 +8,4 @@ const firebaseConfig = {
   appId: "1:593286109978:web:f71ebd8812300f0512aaa3",
   measurementId: "G-FFXF4PB1CD"
 };
+firebase.initializeApp(firebaseConfig);
