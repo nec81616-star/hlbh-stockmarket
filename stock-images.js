@@ -42,7 +42,7 @@ function loadStockImage(img, id, name) {
       }
       return;
     }
-    img.src = new URL(paths[i++], document.baseURI).href;
+    img.src = new URL(paths[i++], document.baseURI).href + (paths[i-1].includes("?") ? "&" : "?") + "v=52";
   };
   img.onload = () => {
     stockImageCache.set(id, paths[i-1]);
