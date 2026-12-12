@@ -302,7 +302,10 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       </div>
     </header>
 
-    <section class="panel room-bar"><div class="room-controls"><h2>◈ 教師房間控制中心</h2><div class="ornament" aria-hidden="true"></div><div class="btn-row"><button class="btn btn-primary" id="createRoom">一鍵建立房間</button><button class="btn btn-ghost" id="resumeRoom">恢復房間</button><button class="btn btn-danger" id="closeRoom">關閉房間</button></div><strong id="roomInfo">尚未開房</strong><div class="btn-row"><button class="btn btn-success" id="openTrading" disabled>開放本輪下單</button><button class="btn btn-ghost" id="pauseTrading" disabled>暫停下單</button><a id="studentLink" hidden target="_blank" rel="noopener" style="color:#5eead4">學生下單連結</a><button class="btn btn-ghost" id="copyLink" hidden>複製連結</button></div><div id="roomStatus" role="status">教師建立房間後，才會出現專屬 QR Code。</div></div><div class="qr-panel" id="qrPanel" hidden><div id="roomQR"></div><div class="qr-caption">手機相機掃碼加入</div><div class="qr-code-text" id="qrCodeText"></div><div class="qr-foot">房間專屬連結<br><span id="qrError"></span></div></div></section><main class="layout">
+    <section class="panel room-bar"><div class="btn-row"><button class="btn btn-primary" id="createRoom">一鍵建立房間</button><button class="btn btn-ghost" id="resumeRoom">恢復房間</button><button class="btn btn-danger" id="closeRoom">關閉房間</button><button class="btn btn-success" id="studentLink" hidden>學生下單連結 ▣</button></div><div id="roomStatus" role="status" hidden></div></section>
+    <dialog id="qrDialog" class="game-dialog"><button class="btn qr-close" id="qrClose" aria-label="關閉">✕</button><h2>手機掃碼加入</h2><div class="qr-panel" id="qrPanel"><div id="roomQR"></div><div class="qr-caption">手機相機掃碼加入</div><div class="qr-code-text" id="qrCodeText"></div><div class="qr-foot"><span id="qrError"></span></div></div><a id="manualLink" target="_blank" rel="noopener">手動開啟學生下單網頁 ↗</a></dialog>
+    <dialog id="cardModal" class="game-dialog card-modal"><h2 id="modalCardTitle"></h2><p id="modalCardText"></p><p id="modalCardNote"></p><button class="btn btn-warning" id="modalApply">套用</button><p id="modalError" role="alert"></p></dialog>
+    <main class="layout">
       <section class="panel">
         <div class="panel-head">
           <div>
@@ -310,7 +313,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
           </div>
           <div class="btn-row">
             <button class="btn btn-success" id="fetchApplyBtn">① 讀取學生訂單</button>
-            <button class="btn btn-primary" id="settleBtn">② 結算本日股價</button>
+            <button class="btn btn-primary" id="settleBtn">② 推進價格</button>
           </div>
         </div>
 
@@ -377,7 +380,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
             <div class="status" id="sideStatus"></div>
             <div class="summary-grid" id="summaryGrid"></div>
             <ul class="hint-list">
-              <li>「① 讀取學生訂單」先暫停下單，再將本輪買賣總數帶入左側結算表。結算後請按「開放本輪下單」。</li>
+              <li>「① 讀取學生訂單」先暫停下單，再將本輪買賣總數帶入左側結算表。推進價格後自動開放下一輪。</li>
               <li>請先建立房間，並確認 Firebase 權限與網路。</li>
               <li>舊交易日訂單不再計入新交易日。清除雲端訂單會刪除本房間所有訂單，請先確認。</li>
             </ul>
@@ -410,22 +413,23 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 <script src="firebase-config.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
+    let cardAdjust = {}, cardPending = false;
     let room = null, roomCode = '', busy = false, accepting = false, orderRound = 0, orderListener = null, loadedRound = null;
     const db = firebase.database(), auth = firebase.auth();
     const $ = id => document.getElementById(id);
     function roomRequired() { if (!room) throw new Error('請先建立或恢復房間'); return room; }
-    function snapshotState() { return {stocks: clone(stocks), advanceCount, orderRound, sensitivity: $('sensitivity').value, drawLog: clone(drawLog)}; }
-    function roomNotice(msg, error=false){ $('roomStatus').textContent=msg; $('roomStatus').className=error?'error':''; }
-    function setControls() { document.querySelectorAll('main button, main input').forEach(el => el.disabled = !room || busy); $('createRoom').disabled = !!room || busy; $('closeRoom').disabled = !room || busy; $('resumeRoom').disabled = !!room || busy; $('openTrading').disabled=!room||busy||accepting; $('pauseTrading').disabled=!room||busy||!accepting; }
+    function snapshotState() { return {stocks: clone(stocks), advanceCount, orderRound, sensitivity: $('sensitivity').value, drawLog: clone(drawLog), cardAdjust:clone(cardAdjust), pendingCard:cardPending?cards.indexOf(currentCard):-1}; }
+    function roomNotice(msg, error=false){ $('roomStatus').textContent=error?msg:''; $('roomStatus').hidden=!error; $('roomStatus').className=error?'error':''; }
+    function setControls() { document.querySelectorAll('main button, main input').forEach(el => el.disabled = !room || busy); $('createRoom').disabled = !!room || busy; $('closeRoom').disabled = !room || busy; $('resumeRoom').disabled = !!room || busy; $('studentLink').disabled=!room||busy; }
     async function guarded(fn) { if(busy) return; busy=true; setControls(); try { await fn(); } catch(e) { roomNotice(e.message,true); showStatus('mainStatus',e.message,'error'); } finally {busy=false;setControls();} }
     async function loginTeacher() { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await new Promise(resolve=>{const off=auth.onAuthStateChanged(()=>{off();resolve();});}); if(!auth.currentUser) await auth.signInAnonymously(); }
     function summarize(data){const summary=createEmptySummary(); data.forEach(item=>{if(summary[item.company] && Object.hasOwn(summary[item.company],item.type))summary[item.company][item.type]+=Number(item.amount)||0;});return summary;}
     function subscribeOrders(){if(orderListener) room.child('orders').off('value',orderListener); orderListener=snap=>{const data=Object.values(snap.val()||{}).filter(x=>x.round===orderRound);latestSummary=summarize(data);renderSummary();}; room.child('orders').on('value',orderListener,e=>roomNotice('訂單同步失敗：'+e.message,true));}
     async function setTrading(value){await roomRequired().update({accepting:value});accepting=value;if(value){loadedRound=null;}roomNotice(value?'本輪開放下單，學生可掃碼加入。':'本輪暫停下單，學生仍可查看股價。');setControls();}
-    async function connectRoom(code, create) { await loginTeacher(); const r=db.ref('rooms/'+code); if(create) { orderRound=0;await r.set({owner:auth.currentUser.uid,open:true,accepting:true,market:snapshotState(),round:orderRound});accepting=true; } else {const v=(await r.get()).val(); if(!v || v.owner!==auth.currentUser.uid || !v.open) throw new Error('無法恢復此房間'); stocks=v.market.stocks; advanceCount=v.market.advanceCount; orderRound=v.round; $('sensitivity').value=v.market.sensitivity; drawLog=v.market.drawLog||[]; accepting=v.accepting===true; render();zeroInputs(); } loadedRound=null;room=r;roomCode=code; localStorage.setItem('stockRoomCode',code); const u=new URL('student.html',location.href);u.searchParams.set('room',code);$('roomInfo').textContent='房號 '+code; $('studentLink').href=u.href;$('studentLink').hidden=false; $('copyLink').hidden=false; showRoomQR(u.href); subscribeOrders();roomNotice(accepting?'房間已開啟，學生可以掃碼下單。':'房間已恢復，目前暫停下單。'); }
-    function showRoomQR(url) { $('qrPanel').hidden=false; $('qrCodeText').textContent=roomCode; $('roomQR').replaceChildren(); $('qrError').textContent=''; try { if(typeof QRCode==='undefined') throw Error('QR library unavailable'); new QRCode($('roomQR'),{text:url,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); } catch(e) { $('qrError').textContent=' QR Code 載入失敗，請使用連結。'; } }
-    async function createRoom() { stocks=clone(initialStocks);advanceCount=0;drawLog=[];currentCard=null;renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';latestSummary=createEmptySummary();$('sensitivity').value='0.5';render();zeroInputs();const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''); await connectRoom(code,true); }
-    async function closeRoom() { if(!confirm('確定關閉房間？學生將無法再下單。'))return; await roomRequired().update({open:false,accepting:false});if(orderListener)room.child('orders').off('value',orderListener);orderListener=null;room=null;roomCode='';accepting=false;loadedRound=null;localStorage.removeItem('stockRoomCode');$('roomInfo').textContent='尚未開房';$('studentLink').hidden=true;$('copyLink').hidden=true; $('qrPanel').hidden=true; $('roomQR').replaceChildren();roomNotice('房間已關閉，舊 QR Code 已失效。'); }
+    async function connectRoom(code, create) { await loginTeacher(); const r=db.ref('rooms/'+code); if(create) { orderRound=0;await r.set({owner:auth.currentUser.uid,open:true,accepting:true,market:snapshotState(),round:orderRound});accepting=true; } else {const v=(await r.get()).val(); if(!v || v.owner!==auth.currentUser.uid || !v.open) throw new Error('無法恢復此房間'); stocks=v.market.stocks; advanceCount=v.market.advanceCount; orderRound=v.round; $('sensitivity').value=v.market.sensitivity; drawLog=v.market.drawLog||[]; cardAdjust=v.market.cardAdjust||{}; cardPending=Number.isInteger(v.market.pendingCard)&&v.market.pendingCard>=0; currentCard=cardPending?cards[v.market.pendingCard]:null; accepting=v.accepting===true; render();applySummaryToInputs(createEmptySummary()); } loadedRound=null;room=r;roomCode=code; localStorage.setItem('stockRoomCode',code); const u=new URL('student.html',location.href);u.searchParams.set('room',code);$('manualLink').href=u.href;$('studentLink').hidden=false; showRoomQR(u.href); subscribeOrders();if(cardPending&&currentCard)showCardModal(currentCard);roomNotice(accepting?'房間已開啟，學生可以掃碼下單。':'房間已恢復，目前暫停下單。'); }
+    function showRoomQR(url) { $('qrCodeText').textContent=roomCode; $('roomQR').replaceChildren(); $('qrError').textContent=''; try { if(typeof QRCode==='undefined') throw Error('QR library unavailable'); new QRCode($('roomQR'),{text:url,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); } catch(e) { $('qrError').textContent=' QR Code 載入失敗，請使用連結。'; } }
+    async function createRoom() { stocks=clone(initialStocks);advanceCount=0;drawLog=[];currentCard=null;cardPending=false;cardAdjust={};renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';latestSummary=createEmptySummary();$('sensitivity').value='0.5';render();zeroInputs();const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''); await connectRoom(code,true); }
+    async function closeRoom() { if(!confirm('確定關閉房間？學生將無法再下單。'))return; await roomRequired().update({open:false,accepting:false});if(orderListener)room.child('orders').off('value',orderListener);orderListener=null;room=null;roomCode='';accepting=false;loadedRound=null;localStorage.removeItem('stockRoomCode');$('studentLink').hidden=true; if($('qrDialog').open)$('qrDialog').close(); $('roomQR').replaceChildren();roomNotice('房間已關閉，舊 QR Code 已失效。'); }
     const initialStocks = [
       { id: 0, name: '未來晶片', sector: '智慧科技', basePrice: 49, rawPrice: 49, displayPrice: 49, price: 49, lastPrice: 49, history: [49], volatility: 3.0 },
       { id: 1, name: '清風電力', sector: '綠能環保', basePrice: 28, rawPrice: 28, displayPrice: 28, price: 28, lastPrice: 28, history: [28], volatility: 1.1 },
@@ -580,7 +584,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
           </div>
           <div class="price ${colorClass}">$${s.price}</div>
           <div class="price-move ${colorClass}">${arrow} ${Math.abs(diff)}</div>
-          <svg class="trend-chart" viewBox="0 0 150 82" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
+          <div class="trend-wrap"><img class="trend-bg" src="assets/stocks/stock-${s.id+1}.png" alt="" onerror="this.hidden=true"><svg class="trend-chart" viewBox="0 0 150 82" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
             <line class="chart-grid" x1="26" y1="36" x2="142" y2="36"></line>
             <line class="chart-axis" x1="26" y1="8" x2="26" y2="64"></line>
             <line class="chart-axis" x1="26" y1="64" x2="142" y2="64"></line>
@@ -589,7 +593,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
             <text class="chart-label" x="26" y="78">D0</text>
             <text class="chart-label" x="121" y="78">D${meta.days}</text>
             ${trendSegments}
-          </svg>
+          </svg></div>
         `;
         board.appendChild(card);
       });
@@ -681,16 +685,16 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 
     function applySummaryToInputs(summary) {
       stocks.forEach(s => {
-        document.getElementById(`buy-${s.id}`).value = summary[s.name]?.['買進'] || 0;
-        document.getElementById(`sell-${s.id}`).value = summary[s.name]?.['賣出'] || 0;
+        document.getElementById(`buy-${s.id}`).value = (summary[s.name]?.['買進'] || 0)+(cardAdjust['buy-'+s.id]||0);
+        document.getElementById(`sell-${s.id}`).value = (summary[s.name]?.['賣出'] || 0)+(cardAdjust['sell-'+s.id]||0);
       });
       updateNetDemandLabels();
     }
 
     async function updatePrices() {
-      if(accepting) { showStatus('mainStatus','請先讀取學生訂單或暫停下單，再進行結算。','error'); return; }
+      if(accepting) { showStatus('mainStatus','請先讀取學生訂單，再推進價格。','error'); return; }
       if(loadedRound!==orderRound && !confirm('尚未讀取本輪學生訂單。是否使用目前手動輸入的數值結算？'))return;
-      const before=clone(stocks), previousDay=advanceCount, previousRound=orderRound;
+      const before=clone(stocks), previousDay=advanceCount, previousRound=orderRound, previousAdjust=cardAdjust;
       const sensitivity = parseFloat(document.getElementById('sensitivity').value);
       if (!Number.isFinite(sensitivity) || sensitivity <= 0) {
         showStatus('mainStatus', '市場波動係數必須大於 0。', 'error');
@@ -716,9 +720,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
         s.history.push(s.price);
       });
 
-      advanceCount++;orderRound++;
-      try{await saveGameState();}catch(e){stocks=before;advanceCount=previousDay;orderRound=previousRound;throw e;}
-      loadedRound=null;latestSummary=createEmptySummary();render();zeroInputs();roomNotice('本日已結算。請按「開放本輪下單」開始下一輪。');
+      advanceCount++;orderRound++;cardAdjust={};
+      try{await roomRequired().update({market:snapshotState(),round:orderRound,accepting:true});accepting=true;}catch(e){stocks=before;advanceCount=previousDay;orderRound=previousRound;cardAdjust=previousAdjust;throw e;}
+      loadedRound=null;latestSummary=createEmptySummary();render();zeroInputs();roomNotice('');
 
       const reminders = [`Day ${advanceCount} 結算完畢，價格已更新。`];
       if (advanceCount % 3 === 0) {
@@ -729,6 +733,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
     }
 
     function zeroInputs() {
+      cardAdjust={};
       stocks.forEach(s => {
         document.getElementById(`buy-${s.id}`).value = 0;
         document.getElementById(`sell-${s.id}`).value = 0;
@@ -739,13 +744,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 
     async function resetGame() {
       if (!confirm('確定要重置遊戲價格與走勢嗎？此動作會重置目前房間價格，不會清除雲端訂單。')) return;
-      await setTrading(false);orderRound++;loadedRound=null;currentCard=null;renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';
+      await setTrading(false);orderRound++;loadedRound=null;currentCard=null;cardPending=false;cardAdjust={};renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';
       stocks = clone(initialStocks);
       advanceCount = 0;
       latestSummary = createEmptySummary();
       drawLog = [];
       document.getElementById('sensitivity').value = '0.5';
-      await saveGameState();
+      await roomRequired().update({market:snapshotState(),round:orderRound,accepting:true});accepting=true;
       render();zeroInputs();
       showStatus('mainStatus', '遊戲價格、天數與抽卡紀錄已重置。', 'good');
     }
@@ -759,7 +764,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
         {
           latestSummary = createEmptySummary();
           renderSummary();
-          zeroInputs();
+          zeroInputs();await saveGameState();
           showStatus('sideStatus', '雲端訂單已全部清空。', 'good');
         }
       } catch (err) {
@@ -793,57 +798,32 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       drawLog.unshift(`【${currentCard.type}】${currentCard.text}`);
       drawLog = drawLog.slice(0, 10);
       renderDrawLog();
-      renderCardEffect(currentCard);
+      cardPending=true;
+      showCardModal(currentCard);
       await saveGameState();
     }
 
-    function renderCardEffect(card) {
-      const box = document.getElementById('effectBox');
-      if (!card || !card.effect) {
-        box.className = 'effect-box';
-        box.innerHTML = '';
-        return;
-      }
-
-      const effect = card.effect;
-      let actionButton = '';
-      if (effect.kind === 'sensitivity') {
-        actionButton = `<button class="btn btn-warning" id="applyCardEffectBtn">套用波動係數 ${effect.value}</button>`;
-      } else if (effect.kind === 'order') {
-        const sideText = effect.side === 'buy' ? '買入' : '賣出';
-        actionButton = `<button class="btn btn-warning" id="applyCardEffectBtn">套用：${effect.company}${sideText} +${effect.amount}</button>`;
-      }
-
-      box.innerHTML = `
-        <strong>可執行效果：</strong><br>
-        ${effect.note}
-        <div style="margin-top:10px;">${actionButton || '<span class="small">此卡需由老師依學生現況手動處理。</span>'}</div>
-      `;
-      box.className = 'effect-box show';
-
-      const btn = document.getElementById('applyCardEffectBtn');
-      if (btn) btn.addEventListener('click', () => guarded(()=>applyCardEffect(effect)));
-    }
-
-    async function applyCardEffect(effect) {
-      if (effect.kind === 'sensitivity') {
-        document.getElementById('sensitivity').value = effect.value;
-        await saveGameState();
-        showStatus('mainStatus', `已套用市場風雲卡：市場波動係數改為 ${effect.value}。`, 'good');
-        switchTab('ordersTab');
-        return;
-      }
-
-      if (effect.kind === 'order') {
-        const stock = stocks.find(s => s.name === effect.company);
-        if (!stock) return;
-        const inputId = `${effect.side === 'buy' ? 'buy' : 'sell'}-${stock.id}`;
-        const input = document.getElementById(inputId);
-        input.value = (parseInt(input.value) || 0) + effect.amount;
-        updateNetDemandLabels();
-        showStatus('mainStatus', `已套用市場風雲卡：${effect.company}${effect.side === 'buy' ? '買入' : '賣出'} +${effect.amount}。`, 'good');
-        switchTab('ordersTab');
-      }
+    function renderCardEffect(card) { $('effectBox').className='effect-box'; $('effectBox').replaceChildren(); }
+    function showCardModal(card) {
+      $('modalCardTitle').textContent='【'+card.type+'】市場風雲卡';
+      $('modalCardText').textContent=card.text;
+      $('modalCardNote').textContent=card.effect.note;
+      $('modalError').textContent='';
+      $('modalApply').textContent=card.effect.kind==='manual'?'套用（教師手動處理）':'套用';
+      $('modalApply').onclick=async()=>{
+        if(busy||!cardPending)return;
+        busy=true;setControls();$('modalApply').disabled=true;
+        const oldAdjust=clone(cardAdjust), oldSensitivity=$('sensitivity').value;
+        const e=card.effect; let input, oldValue;
+        try {
+          if(e.kind==='sensitivity') $('sensitivity').value=e.value;
+          if(e.kind==='order') {const stock=stocks.find(s=>s.name===e.company);const id=e.side+'-'+stock.id;input=$(id);oldValue=input.value; input.value=(Number(input.value)||0)+e.amount;cardAdjust[id]=(cardAdjust[id]||0)+e.amount;updateNetDemandLabels();}
+          cardPending=false;await saveGameState();
+          $('cardModal').close();switchTab('ordersTab');showStatus('mainStatus','市場風雲卡已套用。','good');
+        } catch(err) {cardPending=true;cardAdjust=oldAdjust;$('sensitivity').value=oldSensitivity;if(input)input.value=oldValue;updateNetDemandLabels();$('modalError').textContent=err.message;}
+        finally{busy=false;setControls();$('modalApply').disabled=false;}
+      };
+      if(!$('cardModal').open)$('cardModal').showModal();
     }
 
     function renderDrawLog() {
@@ -865,7 +845,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       document.getElementById('fetchApplyBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary({applyToInputs:true})));
       document.getElementById('refreshSummaryBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary()));
       document.getElementById('settleBtn').addEventListener('click', () => guarded(updatePrices));
-      document.getElementById('zeroBtn').addEventListener('click', zeroInputs);
+      document.getElementById('zeroBtn').addEventListener('click', () => guarded(async()=>{zeroInputs();await saveGameState();}));
       document.getElementById('resetGameBtn').addEventListener('click', () => guarded(resetGame));
       document.getElementById('clearCloudBtn').addEventListener('click', () => guarded(clearCloudOrders));
       document.getElementById('drawCardBtn').addEventListener('click', () => guarded(drawCard));
@@ -881,9 +861,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       $('createRoom').onclick=()=>guarded(createRoom);
       $('resumeRoom').onclick=()=>guarded(async()=>{const code=prompt('房號',localStorage.getItem('stockRoomCode')||'');if(code && /^[A-Z2-9]{8}$/.test(code)) await connectRoom(code,false);});
       $('closeRoom').onclick=()=>guarded(closeRoom);
-      $('openTrading').onclick=()=>guarded(()=>setTrading(true));
-      $('pauseTrading').onclick=()=>guarded(()=>setTrading(false));
-      $('copyLink').onclick=()=>navigator.clipboard.writeText($('studentLink').href).catch(()=>alert($('studentLink').href));
+      $('studentLink').onclick=()=>{if(room)$('qrDialog').showModal();};
+      $('qrClose').onclick=()=>$('qrDialog').close();
+      $('cardModal').addEventListener('cancel',e=>e.preventDefault());
     });
   </script>
 </body>
