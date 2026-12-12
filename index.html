@@ -287,7 +287,7 @@
 body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),radial-gradient(ellipse at 90% 10%,#073b6055,transparent 40%),repeating-linear-gradient(0deg,transparent 0 35px,#7c3aed0c 35px 36px),repeating-linear-gradient(90deg,transparent 0 35px,#7c3aed0c 35px 36px),#080619;min-height:100vh}
 .hero{background:linear-gradient(105deg,#240a42,#100923 55%,#142e4d);border:1px solid #bf55ff;border-bottom:3px solid #ec37ff;border-radius:8px;box-shadow:0 0 24px #b026ff55,inset 0 0 24px #9a32ff22;position:relative;overflow:hidden}.hero h1{color:#fff;text-shadow:0 0 14px #c66cff;letter-spacing:2px}.hero h1:after{content:'STOCK INVESTMENT SIMULATION';display:block;font-size:11px;letter-spacing:4px;color:#e1b5ff;margin-top:6px}.badge{background:#1b1038;border-color:#8646bd;color:#e8caff}.panel{border:1px solid #7541b5;box-shadow:0 0 16px #9b43ff24,inset 0 0 20px #7832d00c}.panel-head{background:linear-gradient(100deg,#32135c,#11132e);border-bottom:1px solid #a744e9}.panel-head h2,.panel-head h3{color:#e7c5ff;text-shadow:0 0 10px #a855f777}.stock-card,.summary-box,.control-box{background:linear-gradient(150deg,#1b1035,#090e25);border:1px solid #533187;border-radius:8px}.stock-card:hover{border-color:#23e5ff;box-shadow:0 0 18px #00cfff44}.stock-name{color:#e6d4ff}.volatility-tag{color:#65eaff;border-color:#1b829a;background:#06364b}.btn{border-radius:6px;border:1px solid #8954d6;background:linear-gradient(135deg,#41216d,#24123f);box-shadow:inset 0 0 12px #9f55ff20}.btn-primary{background:linear-gradient(120deg,#7526dc,#c026d3);border-color:#df83ff;box-shadow:0 0 12px #b42fff50}.btn-success{background:linear-gradient(120deg,#096579,#123b65);border-color:#31eaff;color:#bffbff;box-shadow:0 0 10px #00d9ff44}.btn-danger{background:linear-gradient(120deg,#73184b,#a21b70);border-color:#ff59ba}.btn-warning{background:linear-gradient(120deg,#e6a631,#ffdb75);border-color:#ffe4a3}.btn:hover:not(:disabled){filter:brightness(1.25);box-shadow:0 0 18px #c268ff88}.btn-ghost{background:#180e31}.side-tabs,table,.draw-log-list{background:#0d0923}.tab-btn.active,th{background:#321953;color:#f1d8ff}.tab-btn.active{box-shadow:inset 0 -2px #d75aff}td,th{border-color:#382251}.card-stage{background:radial-gradient(ellipse,#321350,#100b25);border-color:#a855f7}.order-table input[type=number],.control-box input{background:#09061a;border-color:#7446a8}.chart-grid{stroke:#39285b}.chart-axis{stroke:#8466ae}.chart-label{fill:#c4b4e9}.status{border-color:#8757ce;background:#321852;color:#e6d2ff}.room-bar{display:flex;flex-wrap:wrap;align-items:center;gap:18px}.room-bar .btn-row{flex:1}.qr-panel{display:flex;gap:14px;align-items:center;border-left:1px solid #7541b5;padding-left:18px}.qr-panel[hidden]{display:none}#roomQR{background:white;padding:10px;border-radius:6px;min-width:148px;min-height:148px}#roomQR img,#roomQR canvas{display:block}#roomInfo{font-size:23px;color:#62edff;text-shadow:0 0 12px #00d9ff88;letter-spacing:2px}.qr-caption{max-width:170px;color:#dcc5ff;font-size:14px;line-height:1.6}@media(max-width:680px){.qr-panel{border-left:0;padding-left:0}.room-bar{justify-content:center}.hero h1{letter-spacing:0}}
 </style>
-<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="theme.css?v=5">
 </head>
 <body>
   <div class="app">
@@ -302,9 +302,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       </div>
     </header>
 
-    <section class="panel room-bar"><div class="btn-row"><button class="btn btn-primary" id="createRoom">一鍵建立房間</button><button class="btn btn-ghost" id="resumeRoom">恢復房間</button><button class="btn btn-danger" id="closeRoom">關閉房間</button><button class="btn btn-success" id="studentLink" hidden>學生下單連結 ▣</button></div><div id="roomStatus" role="status" hidden></div></section>
+    <section class="panel room-bar"><div class="btn-row"><button class="btn btn-primary" id="createRoom">一鍵建立房間</button><button class="btn btn-ghost" id="resumeRoom">恢復房間</button><button class="btn btn-danger" id="closeRoom">關閉房間</button><button class="btn btn-success" id="studentLink" hidden>學生下單連結 ▣</button><button class="btn btn-warning" id="manageOrders" disabled>修改學生訂單</button></div><div id="roomStatus" role="status" hidden></div></section>
     <dialog id="qrDialog" class="game-dialog"><button class="btn qr-close" id="qrClose" aria-label="關閉">✕</button><h2>手機掃碼加入</h2><div class="qr-panel" id="qrPanel"><div id="roomQR"></div><div class="qr-caption">手機相機掃碼加入</div><div class="qr-code-text" id="qrCodeText"></div><div class="qr-foot"><span id="qrError"></span></div></div><a id="manualLink" target="_blank" rel="noopener">手動開啟學生下單網頁 ↗</a></dialog>
-    <dialog id="cardModal" class="game-dialog card-modal"><h2 id="modalCardTitle"></h2><p id="modalCardText"></p><p id="modalCardNote"></p><button class="btn btn-warning" id="modalApply">套用</button><p id="modalError" role="alert"></p></dialog>
+    <dialog id="orderManager" class="game-dialog order-manager"><h2>修改學生訂單</h2><p>僅顯示本輪訂單。修改或刪除會同步更新學生下單結果。</p><div class="btn-row"><button class="btn" id="managerClose">關閉</button><button class="btn" id="managerRefresh">重新整理</button></div><p id="managerStatus" role="status"></p><div id="managerRows"></div></dialog><dialog id="cardModal" class="game-dialog card-modal"><h2 id="modalCardTitle"></h2><p id="modalCardText"></p><p id="modalCardNote"></p><button class="btn btn-warning" id="modalApply">套用</button><button class="btn btn-ghost" id="modalRedraw">重新抽取</button><p id="modalError" role="alert"></p></dialog>
     <main class="layout">
       <section class="panel">
         <div class="panel-head">
@@ -411,6 +411,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="stock-images.js?v=5"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script>
     let cardAdjust = {}, cardPending = false;
@@ -420,13 +421,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
     function roomRequired() { if (!room) throw new Error('請先建立或恢復房間'); return room; }
     function snapshotState() { return {stocks: clone(stocks), advanceCount, orderRound, sensitivity: $('sensitivity').value, drawLog: clone(drawLog), cardAdjust:clone(cardAdjust), pendingCard:cardPending?cards.indexOf(currentCard):-1}; }
     function roomNotice(msg, error=false){ $('roomStatus').textContent=error?msg:''; $('roomStatus').hidden=!error; $('roomStatus').className=error?'error':''; }
-    function setControls() { document.querySelectorAll('main button, main input').forEach(el => el.disabled = !room || busy); $('createRoom').disabled = !!room || busy; $('closeRoom').disabled = !room || busy; $('resumeRoom').disabled = !!room || busy; $('studentLink').disabled=!room||busy; }
+    function setControls() { document.querySelectorAll('main button, main input').forEach(el => el.disabled = !room || busy); $('createRoom').disabled = !!room || busy; $('closeRoom').disabled = !room || busy; $('resumeRoom').disabled = !!room || busy; $('studentLink').disabled=!room||busy; $('manageOrders').disabled=!room||busy; $('modalRedraw').disabled=busy; $('managerRefresh').disabled=busy; $('managerClose').disabled=busy; }
     async function guarded(fn) { if(busy) return; busy=true; setControls(); try { await fn(); } catch(e) { roomNotice(e.message,true); showStatus('mainStatus',e.message,'error'); } finally {busy=false;setControls();} }
     async function loginTeacher() { await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); await new Promise(resolve=>{const off=auth.onAuthStateChanged(()=>{off();resolve();});}); if(!auth.currentUser) await auth.signInAnonymously(); }
     function summarize(data){const summary=createEmptySummary(); data.forEach(item=>{if(summary[item.company] && Object.hasOwn(summary[item.company],item.type))summary[item.company][item.type]+=Number(item.amount)||0;});return summary;}
     function subscribeOrders(){if(orderListener) room.child('orders').off('value',orderListener); orderListener=snap=>{const data=Object.values(snap.val()||{}).filter(x=>x.round===orderRound);latestSummary=summarize(data);renderSummary();}; room.child('orders').on('value',orderListener,e=>roomNotice('訂單同步失敗：'+e.message,true));}
     async function setTrading(value){await roomRequired().update({accepting:value});accepting=value;if(value){loadedRound=null;}roomNotice(value?'本輪開放下單，學生可掃碼加入。':'本輪暫停下單，學生仍可查看股價。');setControls();}
-    async function connectRoom(code, create) { await loginTeacher(); const r=db.ref('rooms/'+code); if(create) { orderRound=0;await r.set({owner:auth.currentUser.uid,open:true,accepting:true,market:snapshotState(),round:orderRound});accepting=true; } else {const v=(await r.get()).val(); if(!v || v.owner!==auth.currentUser.uid || !v.open) throw new Error('無法恢復此房間'); stocks=v.market.stocks; advanceCount=v.market.advanceCount; orderRound=v.round; $('sensitivity').value=v.market.sensitivity; drawLog=v.market.drawLog||[]; cardAdjust=v.market.cardAdjust||{}; cardPending=Number.isInteger(v.market.pendingCard)&&v.market.pendingCard>=0; currentCard=cardPending?cards[v.market.pendingCard]:null; accepting=v.accepting===true; render();applySummaryToInputs(createEmptySummary()); } loadedRound=null;room=r;roomCode=code; localStorage.setItem('stockRoomCode',code); const u=new URL('student.html',location.href);u.searchParams.set('room',code);$('manualLink').href=u.href;$('studentLink').hidden=false; showRoomQR(u.href); subscribeOrders();if(cardPending&&currentCard)showCardModal(currentCard);roomNotice(accepting?'房間已開啟，學生可以掃碼下單。':'房間已恢復，目前暫停下單。'); }
+    async function connectRoom(code, create) { await loginTeacher(); const r=db.ref('rooms/'+code); if(create) { orderRound=0;await r.set({owner:auth.currentUser.uid,open:true,accepting:true,market:snapshotState(),round:orderRound});accepting=true; } else {const v=(await r.get()).val(); if(!v || v.owner!==auth.currentUser.uid || !v.open) throw new Error('無法恢復此房間'); stocks=v.market.stocks; advanceCount=v.market.advanceCount; orderRound=v.round; $('sensitivity').value=v.market.sensitivity; drawLog=v.market.drawLog||[]; cardAdjust=v.market.cardAdjust||{}; cardPending=Number.isInteger(v.market.pendingCard)&&v.market.pendingCard>=0; currentCard=cardPending?cards[v.market.pendingCard]:null; accepting=v.accepting===true; render();applySummaryToInputs(createEmptySummary()); } loadedRound=null;room=r;roomCode=code; localStorage.setItem('stockRoomCode',code); const u=new URL('student.html',location.href);u.searchParams.set('room',code);u.searchParams.set('v','5');$('manualLink').href=u.href;$('studentLink').hidden=false; showRoomQR(u.href); subscribeOrders();if(cardPending&&currentCard)showCardModal(currentCard);roomNotice(accepting?'房間已開啟，學生可以掃碼下單。':'房間已恢復，目前暫停下單。'); }
     function showRoomQR(url) { $('qrCodeText').textContent=roomCode; $('roomQR').replaceChildren(); $('qrError').textContent=''; try { if(typeof QRCode==='undefined') throw Error('QR library unavailable'); new QRCode($('roomQR'),{text:url,width:240,height:240,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); } catch(e) { $('qrError').textContent=' QR Code 載入失敗，請使用連結。'; } }
     async function createRoom() { stocks=clone(initialStocks);advanceCount=0;drawLog=[];currentCard=null;cardPending=false;cardAdjust={};renderCardEffect(null);$('cardDisplay').textContent='點擊下方按鈕抽取一張市場風雲卡';latestSummary=createEmptySummary();$('sensitivity').value='0.5';render();zeroInputs();const code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join(''); await connectRoom(code,true); }
     async function closeRoom() { if(!confirm('確定關閉房間？學生將無法再下單。'))return; await roomRequired().update({open:false,accepting:false});if(orderListener)room.child('orders').off('value',orderListener);orderListener=null;room=null;roomCode='';accepting=false;loadedRound=null;localStorage.removeItem('stockRoomCode');$('studentLink').hidden=true; if($('qrDialog').open)$('qrDialog').close(); $('roomQR').replaceChildren();roomNotice('房間已關閉，舊 QR Code 已失效。'); }
@@ -584,7 +585,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
           </div>
           <div class="price ${colorClass}">$${s.price}</div>
           <div class="price-move ${colorClass}">${arrow} ${Math.abs(diff)}</div>
-          <div class="trend-wrap"><img class="trend-bg" src="assets/stocks/stock-${s.id+1}.png" alt="" onerror="this.hidden=true"><svg class="trend-chart" viewBox="0 0 150 82" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
+          <div class="trend-wrap"><img class="trend-bg" data-stock-id="${s.id}" alt=""><svg class="trend-chart" viewBox="0 0 150 82" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
             <line class="chart-grid" x1="26" y1="36" x2="142" y2="36"></line>
             <line class="chart-axis" x1="26" y1="8" x2="26" y2="64"></line>
             <line class="chart-axis" x1="26" y1="64" x2="142" y2="64"></line>
@@ -596,6 +597,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
           </svg></div>
         `;
         board.appendChild(card);
+        loadStockImage(card.querySelector(".trend-bg"),s.id,s.name);
       });
     }
 
@@ -810,6 +812,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       $('modalCardNote').textContent=card.effect.note;
       $('modalError').textContent='';
       $('modalApply').textContent=card.effect.kind==='manual'?'套用（教師手動處理）':'套用';
+      $('modalRedraw').onclick=()=>guarded(async()=>{
+        const old=currentCard, oldLog=clone(drawLog);
+        const pool=cards.filter(c=>c!==old); currentCard=pool[Math.floor(Math.random()*pool.length)];
+        drawLog[0]=`【${currentCard.type}】${currentCard.text}`;
+        try{await saveGameState();}catch(err){currentCard=old;drawLog=oldLog;$('modalError').textContent=err.message;return;}
+        renderDrawLog();$('cardDisplay').textContent=`【${currentCard.type}】${currentCard.text}`;showCardModal(currentCard);
+      });
       $('modalApply').onclick=async()=>{
         if(busy||!cardPending)return;
         busy=true;setControls();$('modalApply').disabled=true;
@@ -841,6 +850,36 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       });
     }
 
+    async function renderManager(){
+      const rows=$('managerRows'); rows.replaceChildren();
+      const data=(await roomRequired().child('orders').get()).val()||{};
+      const list=Object.entries(data).filter(([k,o])=>o.round===orderRound);
+      $('managerStatus').textContent=`本輪共 ${list.length} 筆訂單`;
+      for(const [key,o] of list){
+        const row=document.createElement('div');row.className='manager-row';
+        const label=document.createElement('span');label.textContent=`${o.name}｜${o.company}｜${o.type}`;
+        const input=document.createElement('input');input.type='number';input.min='1';input.max='1000000';input.step='1';input.value=o.amount;input.setAttribute('aria-label','修改張數');
+        const edit=document.createElement('button');edit.className='btn btn-primary';edit.textContent='儲存';
+        const del=document.createElement('button');del.className='btn btn-danger';del.textContent='刪除';
+        edit.onclick=()=>guarded(async()=>{const n=Number(input.value);if(!Number.isSafeInteger(n)||n<1||n>1000000){$('managerStatus').textContent='請輸入 1 至 1000000 的整數張數';return;}await changeOrder(key,n);await renderManager();});
+        del.onclick=()=>{if(confirm(`確定刪除 ${o.name} 的 ${o.company} 訂單？`))guarded(async()=>{await changeOrder(key,null);await renderManager();});};
+        row.append(label,input,edit,del);rows.append(row);
+      }
+    }
+    async function changeOrder(key,amount){
+      const ref=roomRequired(), o=(await ref.child('orders/'+key).get()).val();
+      if(!o||o.round!==orderRound)throw Error('訂單已不存在或已進入下一輪');
+      const base='receipts/'+orderRound+'/'+o.uid, rec=(await ref.child(base).get()).val();
+      if(!rec||!rec.items||!rec.items[key])throw Error('找不到對應下單結果，請重新整理');
+      const updates={};
+      updates['orders/'+key]=amount===null?null:{...o,amount};
+      updates[base+'/items/'+key]=amount===null?null:{...rec.items[key],amount};
+      if(amount===null&&Object.keys(rec.items).length===1)updates[base+'/cancelled']=true;
+      await ref.update(updates);
+      if(loadedRound===orderRound){const stock=stocks.find(s=>s.name===o.company),field=$((o.type==='買進'?'buy-':'sell-')+stock.id);field.value=Math.max(0,(Number(field.value)||0)+(amount||0)-o.amount);updateNetDemandLabels();}
+      await fetchOrderSummary();
+    }
+
     function bindEvents() {
       document.getElementById('fetchApplyBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary({applyToInputs:true})));
       document.getElementById('refreshSummaryBtn').addEventListener('click', () => guarded(()=>fetchOrderSummary()));
@@ -864,6 +903,9 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
       $('studentLink').onclick=()=>{if(room)$('qrDialog').showModal();};
       $('qrClose').onclick=()=>$('qrDialog').close();
       $('cardModal').addEventListener('cancel',e=>e.preventDefault());
+      $('manageOrders').onclick=()=>guarded(async()=>{ $('orderManager').showModal(); await renderManager(); });
+      $('managerClose').onclick=()=>$('orderManager').close();
+      $('managerRefresh').onclick=()=>guarded(renderManager);
     });
   </script>
 </body>

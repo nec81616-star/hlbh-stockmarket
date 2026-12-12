@@ -16,9 +16,9 @@
         "orders": {
           "$order": {
             ".write": "auth != null && auth.token.firebase.sign_in_provider === \"anonymous\" && root.child(\"rooms\").child($room).child(\"accepting\").val() === true && !data.exists() && newData.exists() && root.child(\"rooms\").child($room).child(\"open\").val() === true && newData.child(\"uid\").val() === auth.uid && !root.child(\"rooms\").child($room).child(\"receipts\").child(newData.child(\"round\").val()+\"\").child(auth.uid).exists()",
-            ".validate": "newData.hasChildren([\"uid\",\"name\",\"company\",\"type\",\"amount\",\"round\"]) && newData.child(\"round\").val() === root.child(\"rooms\").child($room).child(\"round\").val() && newData.parent().parent().child(\"receipts\").child(newData.child(\"round\").val()+\"\").child(auth.uid).child(\"items\").child($order).child(\"company\").val() === newData.child(\"company\").val() && newData.parent().parent().child(\"receipts\").child(newData.child(\"round\").val()+\"\").child(auth.uid).child(\"items\").child($order).child(\"amount\").val() === newData.child(\"amount\").val()",
+            ".validate": "(root.child(\"rooms\").child($room).child(\"owner\").val() === auth.uid) || (newData.hasChildren([\"uid\",\"name\",\"company\",\"type\",\"amount\",\"round\"]) && newData.child(\"round\").val() === root.child(\"rooms\").child($room).child(\"round\").val() && newData.parent().parent().child(\"receipts\").child(newData.child(\"round\").val()+\"\").child(auth.uid).child(\"items\").child($order).child(\"company\").val() === newData.child(\"company\").val() && newData.parent().parent().child(\"receipts\").child(newData.child(\"round\").val()+\"\").child(auth.uid).child(\"items\").child($order).child(\"amount\").val() === newData.child(\"amount\").val())",
             "uid": {
-              ".validate": "newData.isString() && newData.val() === auth.uid"
+              ".validate": "(root.child(\"rooms\").child($room).child(\"owner\").val() === auth.uid) || (newData.isString() && newData.val() === auth.uid)"
             },
             "name": {
               ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
@@ -48,7 +48,7 @@
             "$uid": {
               ".read": "auth != null && auth.uid === $uid",
               ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child(\"rooms\").child($room).child(\"open\").val() === true && root.child(\"rooms\").child($room).child(\"accepting\").val() === true && $round === root.child(\"rooms\").child($room).child(\"round\").val()+\"\"",
-              ".validate": "newData.hasChildren([\"name\",\"type\",\"day\",\"items\"])",
+              ".validate": "(root.child(\"rooms\").child($room).child(\"owner\").val() === auth.uid) || (newData.hasChildren([\"name\",\"type\",\"day\",\"items\"]))",
               "name": {
                 ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
               },
@@ -60,7 +60,7 @@
               },
               "items": {
                 "$order": {
-                  ".validate": "newData.hasChildren([\"company\",\"amount\",\"price\"]) && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"uid\").val() === auth.uid && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"company\").val() === newData.child(\"company\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"amount\").val() === newData.child(\"amount\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"type\").val() === newData.parent().parent().child(\"type\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"name\").val() === newData.parent().parent().child(\"name\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"round\").val()+\"\" === $round && ((newData.child(\"company\").val() === \"未來晶片\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"0\").child(\"price\").val()) || (newData.child(\"company\").val() === \"清風電力\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"1\").child(\"price\").val()) || (newData.child(\"company\").val() === \"長生基因\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"2\").child(\"price\").val()) || (newData.child(\"company\").val() === \"全球商銀\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"3\").child(\"price\").val()) || (newData.child(\"company\").val() === \"鋼鐵重工\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"4\").child(\"price\").val()) || (newData.child(\"company\").val() === \"遠洋速運\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"5\").child(\"price\").val()))",
+                  ".validate": "(root.child(\"rooms\").child($room).child(\"owner\").val() === auth.uid) || (newData.hasChildren([\"company\",\"amount\",\"price\"]) && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"uid\").val() === auth.uid && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"company\").val() === newData.child(\"company\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"amount\").val() === newData.child(\"amount\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"type\").val() === newData.parent().parent().child(\"type\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"name\").val() === newData.parent().parent().child(\"name\").val() && newData.parent().parent().parent().parent().parent().child(\"orders\").child($order).child(\"round\").val()+\"\" === $round && ((newData.child(\"company\").val() === \"未來晶片\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"0\").child(\"price\").val()) || (newData.child(\"company\").val() === \"清風電力\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"1\").child(\"price\").val()) || (newData.child(\"company\").val() === \"長生基因\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"2\").child(\"price\").val()) || (newData.child(\"company\").val() === \"全球商銀\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"3\").child(\"price\").val()) || (newData.child(\"company\").val() === \"鋼鐵重工\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"4\").child(\"price\").val()) || (newData.child(\"company\").val() === \"遠洋速運\" && newData.child(\"price\").val() === root.child(\"rooms\").child($room).child(\"market\").child(\"stocks\").child(\"5\").child(\"price\").val())))",
                   "company": {
                     ".validate": "newData.isString()"
                   },
@@ -77,6 +77,9 @@
               },
               "$other": {
                 ".validate": false
+              },
+              "cancelled": {
+                ".validate": "(root.child(\"rooms\").child($room).child(\"owner\").val() === auth.uid) && newData.val() === true"
               }
             }
           }
