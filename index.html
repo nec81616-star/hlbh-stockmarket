@@ -299,17 +299,19 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 <link rel="stylesheet" href="theme.css?v=52">
 <style>
 .stock-board .stock-card{padding:10px;min-width:0}
-.stock-board .stock-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:center;min-height:0}
+.stock-board .stock-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center;min-height:0}
 .stock-board .stock-head-left,.stock-board .stock-price-box,.stock-board .stock-meta-box{min-height:44px;justify-content:center}
 .stock-board .stock-name{font-size:clamp(12px,1.2vw,18px);white-space:nowrap;letter-spacing:0}
 .stock-board .stock-price-box{align-items:center;text-align:center}
 .stock-board .stock-meta-box{align-items:flex-end;text-align:right}
 .stock-board .price{font-size:clamp(20px,2.3vw,36px);margin:0;line-height:1;overflow-wrap:anywhere}
 .stock-board .volatility-tag{font-size:10px;padding:2px 5px}
-.stock-board .price-move{font-size:13px;margin-top:3px;line-height:1.1}
+.stock-board .price-move{font-size:12px;margin:0;line-height:1.1}.stock-board .stock-title-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .stock-board .trend-wrap{margin-top:5px;min-height:0;height:clamp(155px,19vh,220px);border-radius:0}
 .stock-board .trend-wrap .trend-chart{height:100%;width:100%;margin:0}
-.stock-board .trend-bg{opacity:.28;object-fit:contain}
+.stock-board .trend-bg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;opacity:.28;object-fit:cover;object-position:center;z-index:0;pointer-events:none}
+.stock-board .trend-wrap{position:relative;overflow:hidden;isolation:isolate}
+.stock-board .trend-wrap .trend-chart{position:relative;z-index:1}
 @media(max-width:680px){.stock-board{grid-template-columns:1fr}}
 </style></head>
 <body>
@@ -524,47 +526,27 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
 
     async function saveGameState() { if(room) await room.update({market:snapshotState(),round:orderRound}); }
 
-    function createTrendPoints(history, width = 150, height = 140, paddingLeft = 24, paddingRight = 6, paddingTop = 10, paddingBottom = 22) {
-      if (!history || history.length === 0) return [];
-      const plotWidth = width - paddingLeft - paddingRight;
-      const plotHeight = height - paddingTop - paddingBottom;
-      const min = Math.min(...history);
-      const max = Math.max(...history);
-      const range = max - min || 1;
-
-      if (history.length === 1 || max === min) {
-        const y = paddingTop + plotHeight / 2;
-        return [
-          { x: paddingLeft, y, value: history[0] },
-          { x: paddingLeft + plotWidth, y, value: history[0] }
-        ];
-      }
-
-      const stepX = plotWidth / (history.length - 1);
-      return history.map((value, index) => ({
-        x: paddingLeft + index * stepX,
-        y: paddingTop + (plotHeight - ((value - min) / range) * plotHeight),
-        value
-      }));
-    }
-
-    function createTrendSegments(history) {
-      const points = createTrendPoints(history);
-      if (points.length < 2) return '';
-
-      return points.slice(1).map((point, index) => {
-        const prev = points[index];
-        const trendClass = point.value > prev.value ? 'up' : point.value < prev.value ? 'down' : 'flat';
-        return `<line class="chart-segment ${trendClass}" vector-effect="non-scaling-stroke" x1="${prev.x.toFixed(2)}" y1="${prev.y.toFixed(2)}" x2="${point.x.toFixed(2)}" y2="${point.y.toFixed(2)}"></line>`;
-      }).join('');
-    }
-
+    // One coordinate system for axes, labels and every historical point.
+    const CHART = {width:150,height:110,left:28,right:142,top:10,bottom:90};
     function chartMeta(history) {
-      return {
-        min: Math.round(Math.min(...history)),
-        max: Math.round(Math.max(...history)),
-        days: history.length - 1
-      };
+      const min=Math.min(...history), max=Math.max(...history);
+      const pad=min===max?Math.max(1,Math.ceil(min*.05)):0;
+      return {min:min-pad,max:max+pad,days:history.length-1};
+    }
+    function createTrendPoints(history) {
+      const {left,right,top,bottom}=CHART;
+      const {min,max}=chartMeta(history);
+      return history.map((value,i)=>({x:left+(right-left)*i/Math.max(1,history.length-1),y:bottom-(bottom-top)*(value-min)/(max-min),value}));
+    }
+    function createTrendSegments(history) {
+      const points=createTrendPoints(history);
+      const lines=points.slice(1).map((point,i)=>{
+        const prev=points[i];
+        const cls=point.value>prev.value?'up':point.value<prev.value?'down':'flat';
+        return `<line class="chart-segment ${cls}" vector-effect="non-scaling-stroke" x1="${prev.x}" y1="${prev.y}" x2="${point.x}" y2="${point.y}"></line>`;
+      }).join('');
+      const dots=points.length?[points[0],...(points.length>1?[points.at(-1)]:[])].map(p=>`<circle cx="${p.x}" cy="${p.y}" r="1.8" fill="#e5dfff" stroke="#16102b" stroke-width=".5"><title>${p.value}</title></circle>`).join(''):'';
+      return lines+dots;
     }
 
     function render() {
@@ -599,15 +581,13 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
         card.innerHTML = `
           <div class="stock-top">
             <div class="stock-head-left">
-              <div class="stock-name">${s.name}</div>
-              
+              <div class="stock-title-row"><div class="stock-name">${s.name}</div><div class="price-move ${colorClass}">${arrow} ${Math.abs(diff)}</div></div>
             </div>
             <div class="stock-price-box">
               <div class="price ${colorClass}">$${s.price}</div>
             </div>
             <div class="stock-meta-box">
               <div class="volatility-tag">波動 ${s.volatility}</div>
-              <div class="price-move ${colorClass}">${arrow} ${Math.abs(diff)}</div>
             </div>
           </div>
           <div class="trend-wrap"><img class="trend-bg" data-stock-id="${s.id}" alt=""><svg class="trend-chart" viewBox="0 0 150 110" preserveAspectRatio="none" aria-label="${s.name} 每日變動趨勢圖">
@@ -617,7 +597,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#43147788,transparent 42%),rad
             <text class="chart-label" x="2" y="16">${meta.max}</text>
             <text class="chart-label" x="2" y="92">${meta.min}</text>
             <text class="chart-label" x="28" y="106">D0</text>
-            <text class="chart-label" x="118" y="106">D${meta.days}</text>
+            <text class="chart-label" x="142" y="106" text-anchor="end">${meta.days ? `D${meta.days}` : ""}</text>
             ${trendSegments}
           </svg></div>
         `;
